@@ -210,3 +210,15 @@ button { font: inherit; cursor: pointer; }
 .stepper li.done .step-dot { background: var(--accent); border-color: var(--accent); color: #fff; }
 .stepper-actions { margin-top: 20px; display: flex; justify-content: flex-end; }
 .stepper-error { margin-top: 12px; font-size: 13px; }
+
+/* ---------- Dashboard (4단계) ---------- */
+.stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.card-header h2 { margin-bottom: 0; }
+
+/* ---------- Statistics (5단계) ---------- */
+.period-range { margin: -8px 0 16px; font-size: 13px; }
+.stat-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chart-grid .card { margin-bottom: 0; min-width: 0; }
+.card-header .tabs { margin-bottom: 0; }
+.card-header .tab { padding: 4px 10px; font-size: 12px; }

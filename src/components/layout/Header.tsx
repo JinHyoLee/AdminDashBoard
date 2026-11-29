@@ -1,7 +1,7 @@
 export default function Header() {
   return (
     <header className="header">
-      <span className="logo">MY ADMIN</span>
+      <span className="logo">ADMIN</span>
       <div className="header-right">
         <button className="icon-btn" aria-label="알림">
           🔔
