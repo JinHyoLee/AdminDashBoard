@@ -222,3 +222,57 @@ button { font: inherit; cursor: pointer; }
 .chart-grid .card { margin-bottom: 0; min-width: 0; }
 .card-header .tabs { margin-bottom: 0; }
 .card-header .tab { padding: 4px 10px; font-size: 12px; }
+.chart-empty { color: var(--text-muted); font-size: 13px; text-align: center; padding: 70px 0; }
+.chart-grid { align-items: start; }
+
+/* 카테고리 도넛 + 범례 */
+.pie-wrap { display: flex; align-items: center; gap: 16px; }
+.pie-chart { width: 200px; flex-shrink: 0; }
+.pie-legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; font-size: 13px; }
+.pie-legend li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.pie-legend li:last-child { border-bottom: none; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.legend-name { flex: 1; }
+.legend-percent { color: var(--text-muted); width: 52px; text-align: right; }
+.legend-value { width: 92px; text-align: right; }
+
+/* ---------- Settings (6단계) ---------- */
+.settings-row:first-of-type { padding-top: 0; }
+.settings-row .form { max-width: 560px; }
+.image-preview.round { border-radius: 50%; }
+.textarea { height: auto; padding: 10px 12px; resize: vertical; font: inherit; font-size: 14px; }
+.field em { font-style: normal; font-size: 11px; margin-left: 4px; }
+.field em.over { color: #ff7b7b; }
+.saved { color: #4cd471; font-size: 13px; margin-right: auto; align-self: center; }
+
+/* 토글 스위치 */
+.toggle-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 14px;
+}
+.toggle-row .muted { margin-top: 2px; font-size: 12px; }
+.toggle {
+  appearance: none; width: 40px; height: 22px; border-radius: 999px; background: var(--border);
+  position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.15s; margin: 0;
+}
+.toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; transition: transform 0.15s;
+}
+.toggle:checked { background: var(--accent); }
+.toggle:checked::after { transform: translateX(18px); }
+
+/* 헤더: 로고 · 알림 · 프로필 */
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
+.bell { position: relative; }
+.bell-count {
+  position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: #ff5c5c; color: #fff; font-size: 11px; line-height: 18px; text-align: center;
+}
+.profile { display: flex; align-items: center; gap: 8px; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.avatar-empty {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent-bg); color: var(--accent); font-size: 13px;
+}

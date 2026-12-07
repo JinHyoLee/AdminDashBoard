@@ -20,9 +20,17 @@ const COLUMNS: { key: SortKey; label: string }[] = [
 
 /** 이미지가 있으면 썸네일, 없으면 기본 아이콘 */
 function Thumb({ src, size = 'sm' }: { src: string | null; size?: 'sm' | 'lg' }) {
+  // 이미지 파일을 못 찾으면(경로가 틀렸거나 파일이 지워진 경우) 깨진 이미지 대신 기본 아이콘을 보여줌
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = src && src !== failedSrc;
+
   return (
     <div className={`thumb thumb-${size}`}>
-      {src ? <img src={src} alt="" /> : <span className="thumb-empty">🖼</span>}
+      {showImage ? (
+        <img src={src} alt="" onError={() => setFailedSrc(src)} />
+      ) : (
+        <span className="thumb-empty">🖼</span>
+      )}
     </div>
   );
 }

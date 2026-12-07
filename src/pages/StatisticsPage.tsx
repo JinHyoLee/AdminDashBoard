@@ -1,17 +1,22 @@
 import { useState } from 'react';
 import PageHeader from '../components/common/PageHeader';
-import Placeholder from '../components/common/Placeholder';
 import RevenueChart from '../components/charts/RevenueChart';
 import UserGrowthChart from '../components/charts/UserGrowthChart';
+import ProductSalesChart from '../components/charts/ProductSalesChart';
+import CategoryPieChart from '../components/charts/CategoryPieChart';
 import { useUserStore } from '../stores/userStore';
 import { useOrderStore } from '../stores/orderStore';
+import { useProductStore } from '../stores/productStore';
 import {
   PERIOD_LABEL,
+  categoryRevenue,
   inRange,
   periodRange,
-  revenueByMonth,
-  signupsByMonth,
+  productSales,
+  revenueSeries,
+  signupSeries,
   totalRevenue,
+  unitOf,
   type Period,
 } from '../utils/stats';
 import { won } from '../utils/format';
@@ -22,11 +27,16 @@ const PERIODS = Object.keys(PERIOD_LABEL) as Period[];
 export default function StatisticsPage() {
   const users = useUserStore((s) => s.users);
   const orders = useOrderStore((s) => s.orders);
+  const products = useProductStore((s) => s.products);
 
   const [period, setPeriod] = useState<Period>('year');
   const [userMode, setUserMode] = useState<'new' | 'total'>('new');
 
   const range = periodRange(period);
+  const unit = unitOf(period); // 7일·30일은 일별, 3개월·올해는 월별
+  const unitLabel = unit === 'day' ? '일별' : '월별';
+  const sales = productSales(orders, range);
+  const categories = categoryRevenue(orders, products, range);
   const ordersInRange = orders.filter((o) => inRange(o.createdAt, range));
   const newUsers = users.filter((u) => inRange(u.joinedAt, range)).length;
 
@@ -72,14 +82,14 @@ export default function StatisticsPage() {
       <div className="chart-grid">
         <div className="card">
           <div className="card-header">
-            <h2>월별 매출</h2>
+            <h2>매출 ({unitLabel})</h2>
           </div>
-          <RevenueChart data={revenueByMonth(orders, range)} height={240} />
+          <RevenueChart data={revenueSeries(orders, range, unit)} height={240} />
         </div>
 
         <div className="card">
           <div className="card-header">
-            <h2>사용자 증가</h2>
+            <h2>사용자 증가 ({unitLabel})</h2>
             <div className="tabs compact">
               <button
                 className={`tab ${userMode === 'new' ? 'active' : ''}`}
@@ -95,12 +105,30 @@ export default function StatisticsPage() {
               </button>
             </div>
           </div>
-          <UserGrowthChart data={signupsByMonth(users, range)} mode={userMode} height={240} />
+          <UserGrowthChart data={signupSeries(users, range, unit)} mode={userMode} height={240} />
         </div>
 
-        {/* 5단계 후반부에서 구현 */}
-        <Placeholder label="상품별 판매량" height={300} />
-        <Placeholder label="카테고리별 매출 비율" height={300} />
+        <div className="card">
+          <div className="card-header">
+            <h2>상품별 판매량 (상위 10개)</h2>
+          </div>
+          {sales.length > 0 ? (
+            <ProductSalesChart data={sales} />
+          ) : (
+            <p className="chart-empty">기간 안에 판매된 상품이 없어요.</p>
+          )}
+        </div>
+
+        <div className="card">
+          <div className="card-header">
+            <h2>카테고리별 매출 비율</h2>
+          </div>
+          {categories.length > 0 ? (
+            <CategoryPieChart data={categories} />
+          ) : (
+            <p className="chart-empty">기간 안에 매출이 없어요.</p>
+          )}
+        </div>
       </div>
     </section>
   );

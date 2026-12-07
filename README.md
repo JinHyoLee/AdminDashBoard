@@ -20,11 +20,11 @@ CRUD 중심의 SaaS 관리자 대시보드.
 | `useMemo` 파생 데이터 | 검색 → 필터 → 정렬 → 페이징을 원본 데이터에서 계산 (화면용 데이터를 따로 저장하지 않음) |
 | 저장하지 않고 계산하는 값 | 품절 여부(재고 0), 주문 결제금액(단가 × 수량), 매출 집계 |
 | 제어 컴포넌트 폼 + 유효성 검사 | 입력값을 state로 관리하고, 저장 전에 필수값·형식·중복·숫자 범위 검사 |
-| Canvas 이미지 리사이즈 | 업로드 이미지를 최대 400px, JPEG로 줄여 data URL로 저장 |
+| Canvas 이미지 리사이즈 | 상품 이미지(400px), 프로필 사진 · 회사 로고(200px)를 JPEG로 줄여 data URL로 저장 |
 | 스냅샷 저장 | 주문에 고객명·상품명·단가를 복사해 원본이 바뀌어도 과거 주문 유지 |
 | 조건부 렌더링 화면 전환 | 라우터 없이 메뉴 전환, 주문 목록 ↔ 상세 전환 |
 | TypeScript 유니언 타입 | 주문 상태(`'pending' \| 'paid' \| ...`), 카테고리, 기간 등 정해진 값만 쓰도록 제한 |
-| Recharts | 월별 매출 막대 차트, 사용자 증가 선 차트 (`ResponsiveContainer`로 크기 자동 조절) |
+| Recharts | 매출 막대, 사용자 증가 선, 상품별 판매량 가로 막대, 카테고리 비율 도넛 차트 (`ResponsiveContainer`로 크기 자동 조절) |
 
 ## 실행
 
@@ -43,10 +43,8 @@ npm run dev
 | 2026-11-22 | Orders: 상태 변경 기능 추가 | 완료 |
 | 2026-11-29 | Dashboard: 앞에서 만든 데이터를 집계 | 완료 |
 | 2026-11-29 | Statistics 전반부: 기간 선택, 월별 매출 · 사용자 증가 차트 | 완료 |
-| | Statistics 후반부: 상품별 판매량, 카테고리별 매출 비율, 일별 보기 | 예정 |
-| | Settings: 관리자 설정 구현 | 예정 |
-
-아직 구현하지 않은 페이지는 점선 박스로 영역만 표시함.
+| 2026-12-06 | Statistics 후반부: 상품별 판매량, 카테고리별 매출 비율, 일별 보기 | 완료 |
+| 2026-12-06 | Settings: 관리자 프로필, 회사 정보, 알림 설정, 비밀번호 변경 | 완료 |
 
 ## 구현된 기능
 
@@ -100,11 +98,28 @@ npm run dev
 
 - 기간 선택: 7일 · 30일 · 3개월 · 올해, 선택한 날짜 범위를 함께 표시
 - 기간 요약 카드 3개: 매출, 주문 수, 신규 가입자
-- 월별 매출 차트: Dashboard 차트를 재사용하고, 선택한 기간에 걸친 달만 보여줌
+- 집계 단위 자동 전환: 7일 · 30일은 일별, 3개월 · 올해는 월별
+- 매출 차트: Dashboard 차트를 재사용하고, 선택한 기간에 해당하는 구간만 보여줌
 - 사용자 증가 선 차트: 신규 / 누적 전환 (누적은 기간 이전 가입자도 포함)
+- 상품별 판매량: 판매 수량 상위 10개 가로 막대 차트
+  - 주문에 복사해 둔 상품명을 사용하므로 삭제된 상품도 그대로 집계됨
+- 카테고리별 매출 비율: 도넛 차트 + 비율 · 금액 범례
+  - 주문에는 카테고리가 없어 상품 목록에서 찾아오며, 삭제된 상품은 '기타'로 묶음
+- 기간 안에 판매나 매출이 없으면 차트 대신 안내 문구를 보여줌
 - 연도가 바뀌는 기간은 "25년 12월 → 26년 1월"처럼 연도를 붙여 표시함
-- 매출은 결제한 날이 아니라 주문일 기준으로 집계함
-- 상품별 판매량, 카테고리별 매출 비율은 아직 구현하지 않음 (후반부 예정)
+- 매출 · 판매량은 결제 이후 주문만, 결제한 날이 아니라 주문일 기준으로 집계함
+
+### Settings (시스템 설정)
+
+- 섹션마다 따로 저장: 관리자 프로필, 회사 정보, 알림 설정, 비밀번호 변경
+- 취소를 누르면 마지막으로 저장한 값으로 되돌아감, 저장하면 "저장됐어요" 문구 표시
+- 관리자 프로필: 사진 · 이름 · 이메일 → 헤더 오른쪽에 바로 반영 (사진이 없으면 이름 첫 글자 표시)
+- 회사 정보: 로고 · 회사명 · 연락처 · 소개 → 회사명과 로고가 헤더 왼쪽에 바로 반영
+  - 회사명 필수(30자 이내), 연락처 형식 검사(선택), 소개 100자 제한과 글자 수 표시
+- 알림 설정: 처리 대기 주문 · 오늘 가입 · 재고 부족(5개 이하) 켜기/끄기
+  - 켜 둔 항목의 건수를 합쳐 헤더 알림 아이콘에 숫자로 표시, 마우스를 올리면 항목별 건수 표시
+- 비밀번호 변경: 현재 비밀번호 확인, 8자 이상 · 영문과 숫자 조합, 현재와 다른 비밀번호, 새 비밀번호 확인 일치
+  - 로그인 기능이 없어 데모용 비밀번호(초기값 `admin1234`)를 브라우저에 저장함. 실제 서비스에서는 서버에서 암호화해 처리해야 함
 
 ## 트러블슈팅
 
@@ -157,18 +172,19 @@ src/
   components/
     layout/   Header, Sidebar
     common/   PageHeader, Placeholder, Modal, Pagination
-    charts/   RevenueChart (월별 매출), UserGrowthChart (사용자 증가)
+    charts/   RevenueChart, UserGrowthChart, ProductSalesChart, CategoryPieChart
   pages/      각 메뉴 페이지 + UserFormModal, ProductFormModal, OrderDetail
-  stores/     navStore (현재 메뉴), userStore, productStore, orderStore
+  stores/     navStore (현재 메뉴), userStore, productStore, orderStore, settingsStore
   types/      user, product, order (데이터 모양 정의)
-  utils/      format (금액 표시), stats (매출 · 기간 · 가입자 집계)
+  utils/      format (금액 표시), stats (매출 · 기간 · 판매량 집계), image (이미지 줄이기)
 ```
 
 ## 참고
 
 - 데이터는 브라우저 localStorage에 저장되므로 새로고침해도 유지됨
 - 샘플 데이터로 초기화하려면 개발자도구 → Application → Local Storage에서
-  `admin-users`, `admin-products`, `admin-orders` 항목을 삭제하고 새로고침하면 됨
+  `admin-users`, `admin-products`, `admin-orders`, `admin-settings` 항목을 삭제하고 새로고침하면 됨
+- 설정을 초기화하면 비밀번호도 `admin1234`로 돌아감
 
 ## 데모
 
@@ -176,4 +192,9 @@ https://github.com/user-attachments/assets/1febfde9-3acd-4590-a484-3f12231bb687
 
 
 https://github.com/user-attachments/assets/3e175ca6-e53f-4de1-ae91-b189809185ef
+
+
+
+https://github.com/user-attachments/assets/5c5b6b96-3ef7-4d6f-aaa3-33c9eabb0af7
+
 

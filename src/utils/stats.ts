@@ -1,4 +1,5 @@
 import { orderTotal, type Order } from '../types/order';
+import type { Product } from '../types/product';
 import type { User } from '../types/user';
 
 /* ---------- 기본 ---------- */
@@ -74,11 +75,30 @@ function monthBuckets(range: DateRange) {
   return buckets;
 }
 
+/** 범위 안의 날짜 목록. key는 'YYYY-MM-DD', label은 '11/29' */
+function dayBuckets(range: DateRange) {
+  const buckets: { key: string; label: string }[] = [];
+  const d = new Date(`${range.start}T00:00:00`); // 로컬 시간 자정
+  while (toDateStr(d) <= range.end) {
+    buckets.push({ key: toDateStr(d), label: `${d.getMonth() + 1}/${d.getDate()}` });
+    d.setDate(d.getDate() + 1);
+  }
+  return buckets;
+}
+
+/** 집계 단위: 7일·30일은 일별, 3개월·올해는 월별 */
+export type Unit = 'day' | 'month';
+export const unitOf = (period: Period): Unit => (period === '7d' || period === '30d' ? 'day' : 'month');
+
+/** 단위에 맞는 구간 목록. 주문일·가입일이 key로 시작하면 그 구간에 속함 */
+const bucketsOf = (range: DateRange, unit: Unit) =>
+  unit === 'day' ? dayBuckets(range) : monthBuckets(range);
+
 /* ---------- 집계 ---------- */
 
-/** 기간 안의 월별 매출. 예: [{ label: '9월', revenue: 178000 }, ...] */
-export function revenueByMonth(orders: Order[], range: DateRange) {
-  const buckets = monthBuckets(range).map((b) => ({ ...b, revenue: 0 }));
+/** 기간 안의 구간별 매출. 예: [{ label: '9월', revenue: 178000 }, ...] */
+export function revenueSeries(orders: Order[], range: DateRange, unit: Unit = 'month') {
+  const buckets = bucketsOf(range, unit).map((b) => ({ ...b, revenue: 0 }));
   for (const o of orders) {
     if (!isRevenueOrder(o) || !inRange(o.createdAt, range)) continue;
     const bucket = buckets.find((b) => o.createdAt.startsWith(b.key));
@@ -88,19 +108,54 @@ export function revenueByMonth(orders: Order[], range: DateRange) {
 }
 
 /**
- * 기간 안의 월별 사용자 수.
- * - newUsers: 그 달에 가입한 사용자 수
- * - totalUsers: 그 달 말까지 누적 사용자 수 (기간 이전 가입자도 포함)
+ * 기간 안의 구간별 사용자 수.
+ * - newUsers: 그 구간에 가입한 사용자 수
+ * - totalUsers: 그 구간 끝까지 누적 사용자 수 (기간 이전 가입자도 포함)
  */
-export function signupsByMonth(users: User[], range: DateRange) {
+export function signupSeries(users: User[], range: DateRange, unit: Unit = 'month') {
   let total = users.filter((u) => u.joinedAt < range.start).length; // 기간 시작 전 가입자
-  return monthBuckets(range).map((b) => {
+  return bucketsOf(range, unit).map((b) => {
     const newUsers = users.filter((u) => inRange(u.joinedAt, range) && u.joinedAt.startsWith(b.key)).length;
     total += newUsers;
     return { label: b.label, newUsers, totalUsers: total };
   });
 }
 
+/**
+ * 상품별 판매 수량 상위 N개 (결제 이후 주문만).
+ * 상품명은 주문에 복사된 이름을 사용하므로 삭제된 상품도 그대로 집계됨.
+ */
+export function productSales(orders: Order[], range: DateRange, limit = 10) {
+  const map = new Map<string, { name: string; quantity: number }>();
+  for (const o of orders) {
+    if (!isRevenueOrder(o) || !inRange(o.createdAt, range)) continue;
+    for (const item of o.items) {
+      const row = map.get(item.productId) ?? { name: item.productName, quantity: 0 };
+      row.quantity += item.quantity;
+      map.set(item.productId, row);
+    }
+  }
+  return [...map.values()].sort((a, b) => b.quantity - a.quantity).slice(0, limit);
+}
+
+/**
+ * 카테고리별 매출 (결제 이후 주문만).
+ * 주문에는 카테고리가 없어서 상품 목록에서 찾아옴. 삭제된 상품은 '기타'로 묶음.
+ */
+export function categoryRevenue(orders: Order[], products: Product[], range: DateRange) {
+  const map = new Map<string, number>();
+  for (const o of orders) {
+    if (!isRevenueOrder(o) || !inRange(o.createdAt, range)) continue;
+    for (const item of o.items) {
+      const category = products.find((p) => p.id === item.productId)?.category ?? '기타';
+      map.set(category, (map.get(category) ?? 0) + item.price * item.quantity);
+    }
+  }
+  return [...map.entries()]
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
+}
+
 /** Dashboard용: 올해 1월부터 이번 달까지 월별 매출 */
 export const monthlyRevenue = (orders: Order[], today = new Date()) =>
-  revenueByMonth(orders, periodRange('year', today));
+  revenueSeries(orders, periodRange('year', today), 'month');
