@@ -20,7 +20,10 @@ export interface Notifications {
   lowStock: boolean; // 재고 부족 상품
 }
 
+export type Theme = 'dark' | 'light';
+
 interface SettingsState {
+  theme: Theme;
   profile: Profile;
   company: Company;
   notifications: Notifications;
@@ -30,6 +33,7 @@ interface SettingsState {
    * 실제 서비스에서는 비밀번호를 브라우저에 저장하지 않고 서버에서 암호화해 처리해야 함.
    */
   password: string;
+  toggleTheme: () => void;
   updateProfile: (profile: Profile) => void;
   updateCompany: (company: Company) => void;
   updateNotifications: (notifications: Notifications) => void;
@@ -40,11 +44,13 @@ interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
+      theme: 'dark',
       profile: { name: 'Admin', email: 'admin@example.com', photo: null },
       company: { name: 'ADMIN', logo: null, description: '', phone: '' },
       notifications: { newOrder: true, newUser: true, lowStock: true },
       password: 'admin1234',
 
+      toggleTheme: () => set({ theme: get().theme === 'dark' ? 'light' : 'dark' }),
       updateProfile: (profile) => set({ profile }),
       updateCompany: (company) => set({ company }),
       updateNotifications: (notifications) => set({ notifications }),

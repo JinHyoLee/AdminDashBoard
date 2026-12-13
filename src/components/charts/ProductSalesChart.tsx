@@ -1,4 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useChartTheme } from './chartTheme';
 
 interface Props {
   data: { name: string; quantity: number }[];
@@ -6,17 +7,18 @@ interface Props {
 
 /** 상품별 판매량 가로 막대 차트 (많이 팔린 순) */
 export default function ProductSalesChart({ data }: Props) {
+  const t = useChartTheme();
   // 상품 수에 맞춰 높이를 정함 (막대 하나당 32px)
   const height = Math.max(160, data.length * 32 + 40);
 
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
-        <CartesianGrid horizontal={false} stroke="#2a2a32" />
+        <CartesianGrid horizontal={false} stroke={t.grid} />
         <XAxis
           type="number"
           allowDecimals={false}
-          tick={{ fill: '#8b8b96', fontSize: 12 }}
+          tick={{ fill: t.tick, fontSize: 12 }}
           axisLine={false}
           tickLine={false}
         />
@@ -24,18 +26,18 @@ export default function ProductSalesChart({ data }: Props) {
           type="category"
           dataKey="name"
           width={120}
-          tick={{ fill: '#c8c8d0', fontSize: 12 }}
+          tick={{ fill: t.tickStrong, fontSize: 12 }}
           axisLine={false}
           tickLine={false}
         />
         <Tooltip
           formatter={(value) => [`${value}개`, '판매량']}
-          cursor={{ fill: 'rgba(255, 255, 255, 0.04)' }}
-          contentStyle={{ background: '#1c1c22', border: '1px solid #2a2a32', borderRadius: 8 }}
-          labelStyle={{ color: '#f1f1f4' }}
-          itemStyle={{ color: '#b794ff' }}
+          cursor={{ fill: t.cursor }}
+          contentStyle={t.tooltip.contentStyle}
+          labelStyle={t.tooltip.labelStyle}
+          itemStyle={{ color: t.purple }}
         />
-        <Bar dataKey="quantity" fill="#b794ff" radius={[0, 4, 4, 0]} maxBarSize={18} />
+        <Bar dataKey="quantity" fill={t.purple} radius={[0, 4, 4, 0]} maxBarSize={18} />
       </BarChart>
     </ResponsiveContainer>
   );

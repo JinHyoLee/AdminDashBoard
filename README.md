@@ -26,6 +26,8 @@ CRUD 중심의 SaaS 관리자 대시보드.
 | 조건부 렌더링 화면 전환 | 라우터 없이 메뉴 전환, 주문 목록 ↔ 상세 전환 |
 | TypeScript 유니언 타입 | 주문 상태(`'pending' \| 'paid' \| ...`), 카테고리, 기간 등 정해진 값만 쓰도록 제한 |
 | Recharts | 매출 막대, 사용자 증가 선, 상품별 판매량 가로 막대, 카테고리 비율 도넛 차트 (`ResponsiveContainer`로 크기 자동 조절) |
+| CSS 변수 테마 | 색을 모두 CSS 변수로 두고 `<html data-theme>` 값에 따라 다크/라이트 색 세트를 바꿔 끼움. 차트는 `useChartTheme` 훅으로 테마에 맞는 색을 넘김 |
+| 바깥 클릭 감지 (`useRef` + `document` 이벤트) | 알림 창 바깥을 클릭하거나 ESC를 누르면 닫힘 |
 
 ## 실행
 
@@ -47,6 +49,8 @@ npm run dev
 | 2026-12-07 | Statistics 후반부: 상품별 판매량, 카테고리별 매출 비율, 일별 보기 | 완료 |
 | 2026-12-07 | Settings: 관리자 프로필, 회사 정보, 알림 설정, 비밀번호 변경 | 완료 |
 | 2026-12-07 | 샘플 상품 일러스트 이미지 15장 추가 | 완료 |
+| 2026-12-13 | 헤더 알림 창 | 완료 |
+| 2026-12-13 | 라이트/다크 테마 전환 | 완료 |
 
 ## 구현된 기능
 
@@ -122,9 +126,21 @@ npm run dev
 - 회사 정보: 로고 · 회사명 · 연락처 · 소개 → 회사명과 로고가 헤더 왼쪽에 바로 반영
   - 회사명 필수(30자 이내), 연락처 형식 검사(선택), 소개 100자 제한과 글자 수 표시
 - 알림 설정: 처리 대기 주문 · 오늘 가입 · 재고 부족(5개 이하) 켜기/끄기
-  - 켜 둔 항목의 건수를 합쳐 헤더 알림 아이콘에 숫자로 표시, 마우스를 올리면 항목별 건수 표시
+  - 켜 둔 항목의 건수를 합쳐 헤더 알림 아이콘에 숫자로 표시하고, 누르면 알림 창이 열림 (아래 '헤더' 참고)
 - 비밀번호 변경: 현재 비밀번호 확인, 8자 이상 · 영문과 숫자 조합, 현재와 다른 비밀번호, 새 비밀번호 확인 일치
   - 로그인 기능이 없어 데모용 비밀번호(초기값 `admin1234`)를 브라우저에 저장함. 실제 서비스에서는 서버에서 암호화해 처리해야 함
+
+### 헤더 (알림 창 · 테마)
+
+- 알림 창: 🔔를 누르면 아래로 열림
+  - 알림 설정에서 켜 둔 종류만 표시: 처리 대기 주문(최근 순), 오늘 가입, 재고 부족(재고 적은 순)
+  - 종류마다 최대 3개를 보여주고, 더 있으면 "외 N건"으로 표시
+  - "주문 보기 →", "상품 보기 →", "사용자 보기 →", "알림 설정 ⚙"로 해당 메뉴 이동
+  - 🔔를 다시 누르거나, 창 바깥을 클릭하거나, ESC를 누르면 닫힘
+  - 알림은 따로 저장하지 않고 현재 데이터로 그때그때 계산하므로, 주문 · 재고가 바뀌면 바로 반영됨
+- 라이트/다크 테마: ☀️ / 🌙 버튼으로 전환, 선택한 테마는 저장되어 새로고침해도 유지
+  - 배지 · 에러 · 모달 배경 · 그림자까지 테마별 색을 따로 지정해 라이트에서도 잘 보이게 함
+  - 차트 축 · 격자 · 툴팁 · 데이터 색도 테마에 맞게 바뀜
 
 ## 트러블슈팅
 
@@ -177,9 +193,9 @@ public/
   images/products/  샘플 상품 일러스트 이미지 15장 (400×400 PNG)
 src/
   components/
-    layout/   Header, Sidebar
+    layout/   Header, Sidebar, NotificationPanel
     common/   PageHeader, Placeholder, Modal, Pagination
-    charts/   RevenueChart, UserGrowthChart, ProductSalesChart, CategoryPieChart
+    charts/   RevenueChart, UserGrowthChart, ProductSalesChart, CategoryPieChart, chartTheme (차트 색)
   pages/      각 메뉴 페이지 + UserFormModal, ProductFormModal, OrderDetail
   stores/     navStore (현재 메뉴), userStore, productStore, orderStore, settingsStore
   types/      user, product, order (데이터 모양 정의)
@@ -191,7 +207,7 @@ src/
 - 데이터는 브라우저 localStorage에 저장되므로 새로고침해도 유지됨
 - 샘플 데이터로 초기화하려면 개발자도구 → Application → Local Storage에서
   `admin-users`, `admin-products`, `admin-orders`, `admin-settings` 항목을 삭제하고 새로고침하면 됨
-- 설정을 초기화하면 비밀번호도 `admin1234`로 돌아감
+- 설정을 초기화하면 비밀번호는 `admin1234`, 테마는 다크로 돌아감
 - 샘플 상품 이미지가 보이지 않으면 예전 샘플 데이터가 저장된 상태이므로 `admin-products`를 삭제하고 새로고침하면 됨
 
 ## 데모
@@ -204,5 +220,13 @@ https://github.com/user-attachments/assets/3e175ca6-e53f-4de1-ae91-b189809185ef
 
 
 https://github.com/user-attachments/assets/5c5b6b96-3ef7-4d6f-aaa3-33c9eabb0af7
+
+
+
+https://github.com/user-attachments/assets/333412c1-fa99-4219-aba7-b1413d0615e1
+
+
+
+
 
 
